@@ -19,8 +19,15 @@ jobs:
           pip install -r requirements.txt
       - name: Generate Audio
         run: python scripts/generate_audio.py
-      - name: Move to Secure Storage
+      - name: Sync to Production Server
         env:
-          GDRIVE_SERVICE_ACCOUNT_KEY: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_KEY }}
-          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-        run: python scripts/upload_to_drive.py
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SERVER_IP: ${{ secrets.SERVER_IP }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts
+          # Sync public/audio to the server's project directory
+          rsync -avz -e "ssh -i ~/.ssh/id_ed25519" public/audio/ ${SERVER_USER}@${SERVER_IP}:/home/dev/work/htt-school-portal/public/audio/
