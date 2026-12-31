@@ -43,17 +43,28 @@ def upload_files(creds):
         results = service.files().list(
             q=f"name='{audio_file.name}' and '{FOLDER_ID}' in parents and trashed=false",
             spaces='drive',
-            fields='files(id, name)'
+            fields='files(id, name)',
+            supportsAllDrives=True,
+            includeItemsFromAllDrives=True
         ).execute()
         items = results.get('files', [])
 
         if items:
             # Update existing
             file_id = items[0]['id']
-            service.files().update(fileId=file_id, media_body=media).execute()
+            service.files().update(
+                fileId=file_id, 
+                media_body=media,
+                supportsAllDrives=True
+            ).execute()
         else:
             # Create new
-            service.files().create(body=file_metadata, media_body=media, fields='id').execute()
+            service.files().create(
+                body=file_metadata, 
+                media_body=media, 
+                fields='id',
+                supportsAllDrives=True
+            ).execute()
         
         # SECURE: Delete from local after upload
         audio_file.unlink()
@@ -62,7 +73,11 @@ def upload_files(creds):
     manifest_path = Path("public/audio/manifest.json")
     if manifest_path.exists():
         media = MediaFileUpload(str(manifest_path), mimetype='application/json')
-        service.files().create(body={'name': 'manifest.json', 'parents': [FOLDER_ID]}, media_body=media).execute()
+        service.files().create(
+            body={'name': 'manifest.json', 'parents': [FOLDER_ID]}, 
+            media_body=media,
+            supportsAllDrives=True
+        ).execute()
         manifest_path.unlink()
 
 if __name__ == "__main__":
